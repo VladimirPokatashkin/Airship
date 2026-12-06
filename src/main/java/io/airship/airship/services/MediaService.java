@@ -5,7 +5,9 @@ import io.airship.airship.dto.SaveMediaRequest;
 import io.airship.airship.entities.Media;
 import io.airship.airship.entities.MediaDataType;
 import io.airship.airship.exceptions.BadFileSaveException;
+import io.airship.airship.exceptions.InvalidUploadException;
 import io.airship.airship.exceptions.MediaNotFoundException;
+import io.airship.airship.exceptions.UnsupportedFileTypeException;
 import io.airship.airship.repositories.MediaRepository;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
@@ -31,7 +33,7 @@ public class MediaService {
 
 	private static MediaDataType defineType(MultipartFile file) throws IOException {
 		if (file == null || file.isEmpty()) {
-			throw new IllegalArgumentException("file doesn't exist or empty.");
+			throw new InvalidUploadException("file doesn't exist or empty.");
 		}
 
 		String contentType;
@@ -45,7 +47,7 @@ public class MediaService {
 			}
 		}
 
-		throw new IllegalArgumentException("invalid file type: " + contentType + ".");
+		throw new UnsupportedFileTypeException(contentType);
 	}
 
 
