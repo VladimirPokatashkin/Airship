@@ -30,5 +30,18 @@ public class MediaCollection {
 			joinColumns = @JoinColumn(name = "collection_id"),
 			inverseJoinColumns = @JoinColumn(name = "media_id")
 	)
-	private Set<Media> media = new HashSet<>();
+	private Set<Media> content = new HashSet<>();
+
+
+	public void put(Media media) {
+		content.add(media);
+	}
+
+	public boolean contains(Media media) {
+		return content.contains(media);
+	}
+
+	public void delete(Media media) {
+		content.remove(media);
+	}
 }
