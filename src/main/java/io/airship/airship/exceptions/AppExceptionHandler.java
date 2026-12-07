@@ -15,6 +15,12 @@ public class AppExceptionHandler {
 		return ResponseEntity.notFound().build();
 	}
 
+	@ExceptionHandler(MediaCollectionNotFoundException.class)
+	public ResponseEntity<Void> handleMediaCollectionNotFoundException(MediaCollectionNotFoundException e) {
+		log.error(e.getMessage(), e);
+		return ResponseEntity.notFound().build();
+	}
+
 	@ExceptionHandler(UnsupportedFileTypeException.class)
 	public ResponseEntity<Void> handleUnsupportedFileTypeException(UnsupportedFileTypeException e) {
 		log.error(e.getMessage(), e);
