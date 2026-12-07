@@ -33,6 +33,12 @@ public class AppExceptionHandler {
 		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
 	}
 
+	@ExceptionHandler(BadFileDeleteException.class)
+	public ResponseEntity<Void> handleBadFileDeleteException(BadFileDeleteException e) {
+		log.error(e.getMessage(), e);
+		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+	}
+
 	@ExceptionHandler(IllegalStateException.class)
 	public ResponseEntity<Void> handleIllegalStateException(IllegalStateException e) {
 		log.error(e.getMessage(), e);

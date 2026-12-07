@@ -1,18 +1,18 @@
 package io.airship.airship.services;
 
 import io.airship.airship.dto.MediaDto;
+import io.airship.airship.dto.MediaMetaDto;
 import io.airship.airship.dto.SaveMediaRequest;
 import io.airship.airship.entities.Media;
 import io.airship.airship.entities.MediaDataType;
-import io.airship.airship.exceptions.BadFileSaveException;
-import io.airship.airship.exceptions.InvalidUploadException;
-import io.airship.airship.exceptions.MediaNotFoundException;
-import io.airship.airship.exceptions.UnsupportedFileTypeException;
+import io.airship.airship.exceptions.*;
 import io.airship.airship.repositories.MediaRepository;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tika.Tika;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -31,6 +31,31 @@ public class MediaService {
 	private StorageService storageService;
 
 
+
+	private MediaDto mapToDto(Media media) {
+		try {
+			var resource = storageService.get(media.getPath());
+
+			return new MediaDto(
+					resource,
+					media.getName(),
+					media.getDescription(),
+					media.getType().contentType
+			);
+		} catch (FileNotFoundException e) {
+			throw new MediaNotFoundException(media.getId());
+		}
+	}
+
+	private MediaMetaDto mapToMetaDto(Media media) {
+		return new MediaMetaDto(
+				media.getId(),
+				media.getName(),
+				media.getType().contentType.toString()
+		);
+	}
+
+
 	private static MediaDataType defineType(MultipartFile file) throws IOException {
 		if (file == null || file.isEmpty()) {
 			throw new InvalidUploadException("file doesn't exist or empty.");
@@ -42,7 +67,7 @@ public class MediaService {
 		}
 
 		for (var type : MediaDataType.values()) {
-			if (type.contentType.equals(contentType)) {
+			if (type.contentType.toString().equals(contentType)) {
 				return type;
 			}
 		}
@@ -51,23 +76,12 @@ public class MediaService {
 	}
 
 
-	public MediaDto getById(Long id) {
+	public MediaDto findById(Long id) {
 		Media media = repository
 				.findById(id)
 				.orElseThrow(() -> new MediaNotFoundException(id));
 
-		try {
-			var resource = storageService.get(media.getPath());
-
-			return new MediaDto(
-					resource,
-					media.getName(),
-					media.getDescription(),
-					media.getType().contentType
-			);
-		} catch (FileNotFoundException e) {
-			throw new MediaNotFoundException(id);
-		}
+		return mapToDto(media);
 	}
 
 	@Transactional
@@ -94,6 +108,31 @@ public class MediaService {
 		registerDeleteOnRollback(fileName);
 		media.setPath(fileName);
 		repository.save(media);
+	}
+
+	public MediaDto findByName(String name) {
+		Media media = repository
+				.findByName(name)
+				.orElseThrow(() -> new MediaNotFoundException(name));
+
+		return mapToDto(media);
+	}
+
+    public Page<MediaMetaDto> findAll(Pageable pageable) {
+		return repository.findAll(pageable).map(this::mapToMetaDto);
+	}
+
+	public void deleteById(Long id) {
+		var media = repository
+				.findById(id)
+				.orElseThrow(() -> new MediaNotFoundException(id));
+
+		repository.deleteById(id);
+		try {
+			storageService.delete(media.getPath());
+		} catch (IOException e) {
+			throw new BadFileDeleteException(e.getMessage(), media.getPath());
+		}
 	}
 
 	private void registerDeleteOnRollback(String key) {

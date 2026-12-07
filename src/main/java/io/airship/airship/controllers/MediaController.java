@@ -1,10 +1,15 @@
 package io.airship.airship.controllers;
 
+import io.airship.airship.dto.MediaDto;
+import io.airship.airship.dto.MediaMetaDto;
 import io.airship.airship.dto.SaveMediaRequest;
 import io.airship.airship.services.MediaService;
 import lombok.AllArgsConstructor;
 import org.springframework.core.io.Resource;
-import org.springframework.http.MediaType;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -14,18 +19,39 @@ import org.springframework.web.bind.annotation.*;
 public class MediaController {
 	private MediaService mediaService;
 
-	@GetMapping
-    public ResponseEntity<Resource> findById(@RequestParam long id) {
-		var dto = mediaService.getById(id);
-
+	private ResponseEntity<Resource> response(MediaDto dto) {
 		return ResponseEntity
 				.ok()
-				.contentType(MediaType.parseMediaType(dto.contentType()))
+				.contentType(dto.contentType())
 				.body(dto.resource());
 	}
 
+	@GetMapping(params = {"id", "!name"})
+    public ResponseEntity<Resource> findById(@RequestParam long id) {
+		return response(mediaService.findById(id));
+	}
+
+	@GetMapping(params = {"!id", "name"})
+	public ResponseEntity<Resource> findByName(@RequestParam String name) {
+		return response(mediaService.findByName(name));
+	}
+
+	@GetMapping(params = {"!id", "!name"})
+	public PagedModel<MediaMetaDto> getGallery(
+		@PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable
+	) {
+    	return new PagedModel<>(mediaService.findAll(pageable));
+	}
+
+	@DeleteMapping(params = "id")
+	public ResponseEntity<Void> deleteById(@RequestParam Long id) {
+		mediaService.deleteById(id);
+		return ResponseEntity.noContent().build();
+	}
+
 	@PostMapping(consumes = "multipart/form-data")
-	public void save(@ModelAttribute SaveMediaRequest request) {
+	public ResponseEntity<Void> save(@ModelAttribute SaveMediaRequest request) {
 		mediaService.save(request);
+		return ResponseEntity.noContent().build();
 	}
 }
