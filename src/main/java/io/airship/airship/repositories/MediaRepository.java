@@ -17,6 +17,7 @@ public interface MediaRepository extends JpaRepository<Media, Long> {
 			from media m
 			where m.name = :name
 			   or to_tsvector('russian', m.name) @@ plainto_tsquery('russian', :name)
+			   or to_tsvector('russian', m.name) @@ to_tsquery('russian', nullif(:prefixQuery, ''))
 			   or m.name ilike :pattern escape '!'
 			""";
 
@@ -27,12 +28,18 @@ public interface MediaRepository extends JpaRepository<Media, Long> {
 					order by case
 					    when m.name = :name then 0
 					    when to_tsvector('russian', m.name) @@ plainto_tsquery('russian', :name) then 1
-					    else 2
+					    when to_tsvector('russian', m.name) @@ to_tsquery('russian', nullif(:prefixQuery, '')) then 2
+					    else 3
 					end, m.id desc
 					""",
 			countQuery = "select count(*) " + NAME_SEARCH_FILTER
 	)
-	Page<Media> searchByName(@Param("name") String name, @Param("pattern") String pattern, Pageable pageable);
+	Page<Media> searchByName(
+			@Param("name") String name,
+			@Param("pattern") String pattern,
+			@Param("prefixQuery") String prefixQuery,
+			Pageable pageable
+	);
 
 	void deleteById(@NonNull Long id);
 }

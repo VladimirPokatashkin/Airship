@@ -21,12 +21,16 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.BufferedInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Service
 @AllArgsConstructor
 @Slf4j
 public class MediaService {
 	private static final Tika TIKA = new Tika();
+	private static final Pattern SEARCH_WORD = Pattern.compile("[\\p{L}\\p{Nd}]+");
     private MediaRepository repository;
 	private StorageService storageService;
 
@@ -125,7 +129,11 @@ public class MediaService {
 	public Page<MediaMetaDto> searchByName(String name, Pageable pageable) {
 		String escapedName = name.replace("!", "!!").replace("%", "!%").replace("_", "!_");
 		String pattern = "%" + escapedName + "%";
-		return repository.searchByName(name, pattern, pageable).map(this::mapToMetaDto);
+		String prefixQuery = SEARCH_WORD.matcher(name).results()
+				.map(MatchResult::group)
+				.map(word -> word + ":*")
+				.collect(Collectors.joining(" & "));
+		return repository.searchByName(name, pattern, prefixQuery, pageable).map(this::mapToMetaDto);
 	}
 
 	public void deleteById(Long id) {
