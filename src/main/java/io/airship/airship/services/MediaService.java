@@ -21,12 +21,16 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.BufferedInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Service
 @AllArgsConstructor
 @Slf4j
 public class MediaService {
 	private static final Tika TIKA = new Tika();
+	private static final Pattern SEARCH_WORD = Pattern.compile("[\\p{L}\\p{Nd}]+");
     private MediaRepository repository;
 	private StorageService storageService;
 
@@ -110,16 +114,18 @@ public class MediaService {
 		repository.save(media);
 	}
 
-	public MediaDto findByName(String name) {
-		Media media = repository
-				.findByName(name)
-				.orElseThrow(() -> new MediaNotFoundException(name));
-
-		return mapToDto(media);
-	}
-
     public Page<MediaMetaDto> findAll(Pageable pageable) {
 		return repository.findAll(pageable).map(this::mapToMetaDto);
+	}
+
+	public Page<MediaMetaDto> search(String query, Pageable pageable) {
+		String escapedQuery = query.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+		String pattern = "%" + escapedQuery + "%";
+		String prefixQuery = SEARCH_WORD.matcher(query).results()
+				.map(MatchResult::group)
+				.map(word -> word + ":*")
+				.collect(Collectors.joining(" & "));
+		return repository.search(query, pattern, prefixQuery, pageable).map(this::mapToMetaDto);
 	}
 
 	public void deleteById(Long id) {
