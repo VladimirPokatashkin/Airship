@@ -122,6 +122,12 @@ public class MediaService {
 		return repository.findAll(pageable).map(this::mapToMetaDto);
 	}
 
+	public Page<MediaMetaDto> searchByName(String name, Pageable pageable) {
+		String escapedName = name.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+		String pattern = "%" + escapedName + "%";
+		return repository.searchByName(name, pattern, pageable).map(this::mapToMetaDto);
+	}
+
 	public void deleteById(Long id) {
 		var media = repository
 				.findById(id)
