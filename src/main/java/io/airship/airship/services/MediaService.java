@@ -114,26 +114,18 @@ public class MediaService {
 		repository.save(media);
 	}
 
-	public MediaDto findByName(String name) {
-		Media media = repository
-				.findByName(name)
-				.orElseThrow(() -> new MediaNotFoundException(name));
-
-		return mapToDto(media);
-	}
-
     public Page<MediaMetaDto> findAll(Pageable pageable) {
 		return repository.findAll(pageable).map(this::mapToMetaDto);
 	}
 
-	public Page<MediaMetaDto> searchByName(String name, Pageable pageable) {
-		String escapedName = name.replace("!", "!!").replace("%", "!%").replace("_", "!_");
-		String pattern = "%" + escapedName + "%";
-		String prefixQuery = SEARCH_WORD.matcher(name).results()
+	public Page<MediaMetaDto> search(String query, Pageable pageable) {
+		String escapedQuery = query.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+		String pattern = "%" + escapedQuery + "%";
+		String prefixQuery = SEARCH_WORD.matcher(query).results()
 				.map(MatchResult::group)
 				.map(word -> word + ":*")
 				.collect(Collectors.joining(" & "));
-		return repository.searchByName(name, pattern, prefixQuery, pageable).map(this::mapToMetaDto);
+		return repository.search(query, pattern, prefixQuery, pageable).map(this::mapToMetaDto);
 	}
 
 	public void deleteById(Long id) {

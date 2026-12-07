@@ -29,17 +29,12 @@ public class MediaController {
 				.body(dto.resource());
 	}
 
-	@GetMapping(params = {"id", "!name"})
+	@GetMapping(params = "id")
     public ResponseEntity<Resource> findById(@RequestParam long id) {
 		return response(mediaService.findById(id));
 	}
 
-	@GetMapping(params = {"!id", "name"})
-	public ResponseEntity<Resource> findByName(@RequestParam String name) {
-		return response(mediaService.findByName(name));
-	}
-
-	@GetMapping(params = {"!id", "!name"})
+	@GetMapping(params = "!id")
 	public PagedModel<MediaMetaDto> getGallery(
 		@PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable
 	) {
@@ -47,16 +42,16 @@ public class MediaController {
 	}
 
 	@GetMapping("/search")
-	public PagedModel<MediaMetaDto> searchByName(
-			@RequestParam String name,
+	public PagedModel<MediaMetaDto> search(
+			@RequestParam String query,
 			@PageableDefault(size = 20) Pageable pageable
 	) {
-		if (name.isBlank()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "search name must not be blank.");
+		if (query.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "search query must not be blank.");
 		}
 
 		var pageRequest = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
-		return new PagedModel<>(mediaService.searchByName(name.strip(), pageRequest));
+		return new PagedModel<>(mediaService.search(query.strip(), pageRequest));
 	}
 
 	@DeleteMapping(params = "id")
