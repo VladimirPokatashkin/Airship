@@ -1,6 +1,7 @@
 package io.airship.airship.controllers;
 
 import io.airship.airship.dto.MediaCollectionDto;
+import io.airship.airship.dto.MediaCollectionSummaryDto;
 import io.airship.airship.dto.MediaMetaDto;
 import io.airship.airship.services.MediaCollectionService;
 import lombok.AllArgsConstructor;
@@ -11,13 +12,20 @@ import org.springframework.data.web.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/collections")
 @AllArgsConstructor
 public class MediaCollectionController {
 	private MediaCollectionService service;
 
-	@GetMapping
+	@GetMapping(params = "!id")
+	public List<MediaCollectionSummaryDto> list() {
+		return service.list();
+	}
+
+	@GetMapping(params = "id")
 	public MediaCollectionDto findById(@RequestParam("id") Long id) {
 		return service.findById(id);
 	}

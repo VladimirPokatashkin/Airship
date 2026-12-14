@@ -4,6 +4,7 @@ import io.airship.airship.entities.Media;
 import org.jspecify.annotations.NonNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.NativeQuery;
@@ -14,14 +15,18 @@ import org.springframework.stereotype.Repository;
 public interface MediaRepository extends JpaRepository<Media, Long> {
 	String SEARCH_FILTER = """
 			from media m
-			where m.name = :query
+			where (cast(:collectionId as bigint) is null or exists (
+			    select 1 from collection_to_media membership
+			    where membership.collection_id = :collectionId and membership.media_id = m.id
+			))
+			and (m.name = :query
 			   or to_tsvector('russian', m.name) @@ plainto_tsquery('russian', :query)
 			   or to_tsvector('russian', m.name) @@ to_tsquery('russian', nullif(:prefixQuery, ''))
 			   or m.name ilike :pattern escape '!'
 			   or m.description = :query
 			   or to_tsvector('russian', m.description) @@ plainto_tsquery('russian', :query)
 			   or to_tsvector('russian', m.description) @@ to_tsquery('russian', nullif(:prefixQuery, ''))
-			   or m.description ilike :pattern escape '!'
+			   or m.description ilike :pattern escape '!')
 			""";
 
 	@NativeQuery(
@@ -43,10 +48,15 @@ public interface MediaRepository extends JpaRepository<Media, Long> {
 			@Param("query") String query,
 			@Param("pattern") String pattern,
 			@Param("prefixQuery") String prefixQuery,
+			@Param("collectionId") Long collectionId,
 			Pageable pageable
 	);
 
 	void deleteById(@NonNull Long id);
+
+	@Modifying
+	@Query(value = "delete from collection_to_media where media_id = :mediaId", nativeQuery = true)
+	void removeCollectionMemberships(@Param("mediaId") Long mediaId);
 
 	@Query("""
 			select m from media m

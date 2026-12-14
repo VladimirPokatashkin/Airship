@@ -1,6 +1,7 @@
 package io.airship.airship.services;
 
 import io.airship.airship.dto.MediaCollectionDto;
+import io.airship.airship.dto.MediaCollectionSummaryDto;
 import io.airship.airship.dto.MediaMetaDto;
 import io.airship.airship.entities.Media;
 import io.airship.airship.entities.MediaCollection;
@@ -12,10 +13,11 @@ import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
@@ -55,6 +57,12 @@ public class MediaCollectionService {
 		return collection;
 	}
 
+
+	public List<MediaCollectionSummaryDto> list() {
+		return collectionRepository.findAll(Sort.by("name", "id")).stream()
+				.map(collection -> new MediaCollectionSummaryDto(collection.getId(), collection.getName()))
+				.toList();
+	}
 
 	public MediaCollectionDto findById(Long id) {
 		var collection = collectionRepository
